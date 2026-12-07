@@ -18,6 +18,12 @@ class ItemCreate(BaseModel):
     status: ItemStatus = ItemStatus.new
 
 
+class ItemUpdate(BaseModel):
+    title: str = Field(default_factory=str, min_length=1, max_length=200)
+    description: str = ""
+    status: ItemStatus = ItemStatus.new
+
+
 class Item(ItemCreate):
     id: int
     created_at: datetime
