@@ -1,3 +1,5 @@
+[![CI](https://github.com/pavloSlovikovskyi/engineering-culture-2026_slovikovskyi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pavloSlovikovskyi/engineering-culture-2026_slovikovskyi/actions/workflows/ci.yml)
+
 # Бронювання аудиторій
 
 Цей сервіс допомагає організатору занять вести перелік заявок на аудиторії. Організатор може створити заявку з назвою, описом і статусом через `POST /items`. Усі заявки доступні через `GET /items`, а окрему можна переглянути за її номером через `GET /items/{item_id}`. Список зберігається в пам’яті до перезапуску сервісу.
