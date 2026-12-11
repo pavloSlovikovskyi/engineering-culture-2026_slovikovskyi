@@ -8,7 +8,7 @@ client = TestClient(app)
 
 def test_get_missing_item():
     storage.clear()
-    assert client.get("/items/123").status_code == 418
+    assert client.get("/items/123").status_code == 404
 
 
 def test_create_item_with_empty_title():
