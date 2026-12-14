@@ -43,3 +43,9 @@ make lint
 | APP_PORT | Порт сервісу | 8000 |
 | APP_LOG_LEVEL | Рівень деталізації журналу | info |
 | APP_RELOAD | Автоматичний перезапуск після зміни коду | 0, команда make run задає 1 |
+
+## Запуск з релізу
+
+```bash
+docker run --rm -p 8000:8000 ghcr.io/pavloslovikovskyi/engineering-culture-2026_slovikovskyi:v0.1.0
+```
