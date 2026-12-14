@@ -1,0 +1,24 @@
+name: ЛР6 — перевірка опублікованих образів
+
+on:
+  push:
+    branches: [test/lr06-release-verification]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/pavloslovikovskyi/engineering-culture-2026_slovikovskyi
+    steps:
+      - name: Завантажити v0.1.0 без входу в GHCR
+        run: docker pull "$IMAGE:v0.1.0"
+
+      - name: Перевірити запуск v0.1.0
+        run: |
+          docker run --rm -d --name baseline -p 127.0.0.1:8000:8000 "$IMAGE:v0.1.0"
+          trap 'docker logs baseline; docker stop baseline' EXIT
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/health |
+            tee "$RUNNER_TEMP/health.json" | jq -e '.status == "ok" and .version == "0.1.0"'
