@@ -22,3 +22,34 @@ jobs:
           trap 'docker logs baseline; docker stop baseline' EXIT
           curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/health |
             tee "$RUNNER_TEMP/health.json" | jq -e '.status == "ok" and .version == "0.1.0"'
+      - name: Заміряти відкат v0.1.1
+        run: |
+          docker pull "$IMAGE:v0.1.1"
+          started=$(date +%s%3N)
+          date -Is
+          set +e
+          timeout 20 docker run --rm -p 8000:8000 "$IMAGE:v0.1.1" > "$RUNNER_TEMP/startup.log" 2>&1
+          result=$?
+          set -e
+          cat "$RUNNER_TEMP/startup.log"
+          test "$result" -ne 0 && test "$result" -ne 124
+          grep -F 'RuntimeError: Змінна оточення APP_ENV не задана' "$RUNNER_TEMP/startup.log"
+          diagnosed=$(date +%s%3N)
+          docker run --rm -d --name recovered -p 8000:8000 "$IMAGE:v0.1.0"
+          trap 'docker stop recovered' EXIT
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/health |
+            tee "$RUNNER_TEMP/rollback-health.json" | jq -e '.status == "ok" and .version == "0.1.0"'
+          restored=$(date +%s%3N)
+          cat "$RUNNER_TEMP/rollback-health.json"
+          echo
+          date -Is
+          echo "diagnosis_ms=$((diagnosed - started)) recovery_ms=$((restored - started))"
+          docker stop recovered
+          trap - EXIT
+
+      - name: Перевірити запуск v0.1.1 з APP_ENV
+        run: |
+          docker run --rm -d --name corrected -p 8000:8000 -e APP_ENV=production "$IMAGE:v0.1.1"
+          trap 'docker logs corrected; docker stop corrected' EXIT
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/health |
+            jq -e '.status == "ok" and .version == "0.1.1"'
