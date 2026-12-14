@@ -76,3 +76,17 @@ jobs:
 
       - name: Образ
         run: make build
+
+      - name: Перевірити локальний образ
+        run: |
+          docker run --rm starter-service:dev id
+          test "$(docker run --rm starter-service:dev id -u)" = 1000
+          docker run --rm starter-service:dev ls -a /app
+          docker run --rm starter-service:dev test ! -e /app/.env
+          docker run --rm -d --name lr06-smoke -p 127.0.0.1:8000:8000 starter-service:dev
+          trap 'docker stop lr06-smoke' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8000/health | jq -e '.status == "ok" and .version == "0.1.0"'
+          printf '\n# Зміна для перевірки кешу\n' >> src/app/__init__.py
+          BUILDKIT_PROGRESS=plain make build 2>&1 | tee "$RUNNER_TEMP/lr06-build.log"
+          step=$(awk '/RUN pip install/ { print $1; exit }' "$RUNNER_TEMP/lr06-build.log")
+          grep -Fx "$step CACHED" "$RUNNER_TEMP/lr06-build.log"
