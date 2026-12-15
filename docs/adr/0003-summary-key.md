@@ -2,7 +2,7 @@
 
 ## Статус
 
-Accepted. Дата: __DATE__. PR: __PR__.
+Accepted. Дата: 2026-12-15. PR: https://github.com/pavloSlovikovskyi/engineering-culture-2026_slovikovskyi/pull/35.
 
 ## Контекст
 
