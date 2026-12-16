@@ -1,17 +1,36 @@
 """HTTP-шар сервісу бронювання аудиторій."""
 
-from fastapi import FastAPI, HTTPException
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import PlainTextResponse
 
 from app import __version__
 from app.config import settings
 from app.models import Item, ItemCreate, ItemStatus, ItemUpdate
+from app.observability import REQUEST_ID_HEADER, log_event, metrics, observe_request
 from app.storage import storage
 from app.summary import router as summary_router
 
-app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.lifespan)
 
-print(f"Стартує {settings.app_name}, оточення {settings.app_env}")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    async with settings.lifespan(app):
+        log_event(logging.INFO, "service.start", environment=settings.app_env)
+        yield
+
+
+app = FastAPI(title=settings.app_name, version=__version__, lifespan=lifespan)
+app.middleware("http")(observe_request)
+app.get("/metrics")(metrics)
 app.include_router(summary_router)
+
+
+@app.exception_handler(Exception)
+async def handle_unexpected_error(request: Request, _exc: Exception) -> PlainTextResponse:
+    headers = {REQUEST_ID_HEADER: request.state.request_id}
+    return PlainTextResponse("Internal Server Error", status_code=500, headers=headers)
 
 
 @app.get("/health")
@@ -33,7 +52,7 @@ def list_items(status: ItemStatus | None = None, sort: str = "created_at") -> li
 @app.post("/items", response_model=Item, status_code=201)
 def create_item(payload: ItemCreate) -> Item:
     item = storage.add(payload)
-    print(f"Створено запис {item.id}")
+    log_event(logging.INFO, "item.created", item_id=item.id)
     return item
 
 
